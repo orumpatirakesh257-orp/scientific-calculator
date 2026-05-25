@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scientific Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #12141e;
+      color: #f4f5fb;
+    }
+
+    * {
+      box-sizing: border-box;
+      border: none;
+      outline: none;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #2a2e4c 0%, #0f1220 55%);
+    }
+
+    .calculator {
+      width: min(440px, 100%);
+      background: linear-gradient(180deg, #171824 0%, #12141e 100%);
+      border-radius: 28px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .display-panel {
+      padding: 20px 24px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      backdrop-filter: blur(10px);
+    }
+
+    .display-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: rgba(255,255,255,0.7);
+      min-height: 18px;
+      font-size: 0.92rem;
+      word-break: break-all;
+    }
+
+    .expression {
+      font-size: 0.95rem;
+      color: #95a0c4;
+      min-height: 22px;
+    }
+
+    .current {
+      font-size: 2.2rem;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: right;
+      min-height: 56px;
+      word-break: break-all;
+    }
+
+    .mode-indicator {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #c8d2ff;
+      font-size: 0.8rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      padding: 24px;
+      background: #12141e;
+    }
+
+    .btn {
+      border-radius: 18px;
+      min-height: 56px;
+      color: #f4f5fb;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+
+    .btn.number {
+      background: #1f243a;
+      color: #f8fbff;
+    }
+
+    .btn.operator {
+      background: #ff8c42;
+      color: #0d0f16;
+    }
+
+    .btn.function {
+      background: #4b5bef;
+      color: #f4f5fb;
+    }
+
+    .btn.command {
+      background: #323a56;
+      color: #d0d7ff;
+    }
+
+    .btn.equal {
+      grid-column: span 2;
+      background: #22d3ee;
+      color: #0b1220;
+    }
+
+    .btn.zero {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 14px;
+      }
+
+      .display-panel {
+        padding: 16px 18px 12px;
+      }
+
+      .button-grid {
+        gap: 10px;
+        padding: 18px;
+      }
+
+      .btn {
+        min-height: 52px;
+        font-size: 0.95rem;
+      }
+
+      .current {
+        font-size: 1.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display-panel">
+      <div class="display-line expression" id="expression-display"></div>
+      <div class="display-line">
+        <span class="mode-indicator" id="mode-indicator">DEG</span>
+        <div class="current" id="current-display">0</div>
+      </div>
+    </div>
+
+    <div class="button-grid">
+      <button class="btn command" data-action="clear">AC</button>
+      <button class="btn command" data-action="backspace">DEL</button>
+      <button class="btn command" data-action="percent">%</button>
+      <button class="btn function" data-action="toggle-mode">DEG</button>
+      <button class="btn function" data-action="pi">π</button>
+      <button class="btn function" data-action="e">e</button>
+
+      <button class="btn function" data-action="sin">sin</button>
+      <button class="btn function" data-action="cos">cos</button>
+      <button class="btn function" data-action="tan">tan</button>
+      <button class="btn function" data-action="log">log</button>
+      <button class="btn function" data-action="ln">ln</button>
+      <button class="btn function" data-action="sqrt">√</button>
+
+      <button class="btn command" data-action="parenthesis">(</button>
+      <button class="btn command" data-action="parenthesis">)</button>
+      <button class="btn function" data-action="square">x²</button>
+      <button class="btn function" data-action="power">xʸ</button>
+      <button class="btn function" data-action="reciprocal">1/x</button>
+      <button class="btn operator" data-action="divide">÷</button>
+
+      <button class="btn number" data-value="7">7</button>
+      <button class="btn number" data-value="8">8</button>
+      <button class="btn number" data-value="9">9</button>
+      <button class="btn operator" data-action="multiply">×</button>
+      <button class="btn operator" data-action="subtract">-</button>
+      <button class="btn operator" data-action="add">+</button>
+
+      <button class="btn number" data-value="4">4</button>
+      <button class="btn number" data-value="5">5</button>
+      <button class="btn number" data-value="6">6</button>
+      <button class="btn number" data-action="plus-minus">±</button>
+      <button class="btn number" data-value="1">1</button>
+      <button class="btn number" data-value="2">2</button>
+
+      <button class="btn number" data-value="3">3</button>
+      <button class="btn number zero" data-value="0">0</button>
+      <button class="btn number" data-value=".">.</button>
+      <button class="btn equal" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const expressionDisplay = document.getElementById('expression-display');
+    const currentDisplay = document.getElementById('current-display');
+    const modeIndicator = document.getElementById('mode-indicator');
+
+    let displayExpression = '';
+    let evalExpression = '';
+    let currentInput = '';
+    let lastAction = '';
+    let mode = 'DEG';
+
+    const buttonHandlers = {
+      clear: clearAll,
+      backspace: backspace,
+      percent: applyPercent,
+      'toggle-mode': toggleMode,
+      pi: () => appendConstant('π'),
+      e: () => appendConstant('e'),
+      sin: () => appendFunction('sin'),
+      cos: () => appendFunction('cos'),
+      tan: () => appendFunction('tan'),
+      log: () => appendFunction('log'),
+      ln: () => appendFunction('ln'),
+      sqrt: () => appendFunction('sqrt'),
+      square: applySquare,
+      power: () => appendOperator('^'),
+      reciprocal: applyReciprocal,
+      parenthesis: event => appendParenthesis(event.target.innerText),
+      divide: () => appendOperator('÷'),
+      multiply: () => appendOperator('×'),
+      subtract: () => appendOperator('-'),
+      add: () => appendOperator('+'),
+      'plus-minus': toggleSign,
+      equals: evaluateResult,
+    };
+
+    document.querySelectorAll('.btn').forEach(button => {
+      button.addEventListener('click', event => {
+        const action = button.dataset.action;
+        const value = button.dataset.value;
+
+        if (value !== undefined) {
+          appendNumber(value);
+          return;
+        }
+
+        if (action && buttonHandlers[action]) {
+          buttonHandlers[action](event);
+        }
+      });
+    });
+
+    function updateDisplay() {
+      expressionDisplay.textContent = displayExpression;
+      currentDisplay.textContent = currentInput || '0';
+      modeIndicator.textContent = mode;
+    }
+
+    function resetAfterResult() {
+      if (lastAction === 'result' || lastAction === 'error') {
+        displayExpression = '';
+        evalExpression = '';
+        currentInput = '';
+        lastAction = '';
+      }
+    }
+
+    function appendNumber(value) {
+      if (lastAction === 'result' || lastAction === 'error') {
+        displayExpression = '';
+        evalExpression = '';
+        currentInput = '';
+      }
+
+      if (value === '.' && currentInput.includes('.')) {
+        return;
+      }
+
+      if (currentInput === '0' && value !== '.') {
+        currentInput = value;
+      } else {
+        currentInput += value;
+      }
+
+      lastAction = 'number';
+      updateDisplay();
+    }
+
+    function appendOperator(symbol) {
+      if (currentInput) {
+        evalExpression += currentInput;
+        displayExpression += currentInput;
+        currentInput = '';
+      }
+
+      if (!evalExpression && symbol === '-') {
+        currentInput = '-';
+        updateDisplay();
+        return;
+      }
+
+      if (lastAction === 'operator') {
+        displayExpression = displayExpression.slice(0, -1) + symbol;
+        evalExpression = evalExpression.slice(0, -1) + mapOperator(symbol);
+        updateDisplay();
+        return;
+      }
+
+      if (!evalExpression && !currentInput) {
+        return;
+      }
+
+      displayExpression += symbol;
+      evalExpression += mapOperator(symbol);
+      lastAction = 'operator';
+      updateDisplay();
+    }
+
+    function mapOperator(symbol) {
+      return symbol === '×' ? '*' : symbol === '÷' ? '/' : symbol === '^' ? '**' : symbol;
+    }
+
+    function appendFunction(name) {
+      if (currentInput) {
+        displayExpression += `${name}(${currentInput})`;
+        evalExpression += `${name}(${currentInput})`;
+        currentInput = '';
+      } else {
+        displayExpression += `${name}(`;
+        evalExpression += `${name}(`;
+      }
+      lastAction = 'function';
+      updateDisplay();
+    }
+
+    function applySquare() {
+      if (currentInput) {
+        displayExpression += `${currentInput}²`;
+        evalExpression += `sqr(${currentInput})`;
+        currentInput = '';
+      } else {
+        displayExpression += 'sqr(';
+        evalExpression += 'sqr(';
+      }
+      lastAction = 'function';
+      updateDisplay();
+    }
+
+    function applyReciprocal() {
+      if (currentInput) {
+        displayExpression += `1/(${currentInput})`;
+        evalExpression += `recip(${currentInput})`;
+        currentInput = '';
+      } else {
+        displayExpression += 'recip(';
+        evalExpression += 'recip(';
+      }
+      lastAction = 'function';
+      updateDisplay();
+    }
+
+    function appendParenthesis(symbol) {
+      if (currentInput && symbol === '(') {
+        displayExpression += currentInput;
+        evalExpression += currentInput;
+        currentInput = '';
+      }
+
+      if (symbol === '(') {
+        displayExpression += '(';
+        evalExpression += '(';
+      } else if (symbol === ')') {
+        if (currentInput) {
+          displayExpression += currentInput;
+          evalExpression += currentInput;
+          currentInput = '';
+        }
+        displayExpression += ')';
+        evalExpression += ')';
+      }
+
+      lastAction = 'parenthesis';
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (!currentInput) {
+        if (!evalExpression) {
+          currentInput = '-';
+        }
+        updateDisplay();
+        return;
+      }
+
+      if (currentInput.startsWith('-')) {
+        currentInput = currentInput.slice(1);
+      } else {
+        currentInput = `-${currentInput}`;
+      }
+
+      updateDisplay();
+    }
+
+    function applyPercent() {
+      if (!currentInput) {
+        return;
+      }
+      const value = parseFloat(currentInput);
+      if (Number.isNaN(value)) {
+        currentInput = '';
+      } else {
+        currentInput = String(value / 100);
+      }
+      lastAction = 'percent';
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (currentInput) {
+        currentInput = currentInput.slice(0, -1);
+        lastAction = 'backspace';
+        updateDisplay();
+        return;
+      }
+
+      if (!displayExpression || !evalExpression) {
+        return;
+      }
+
+      if (evalExpression.endsWith('**')) {
+        evalExpression = evalExpression.slice(0, -2);
+      } else {
+        evalExpression = evalExpression.slice(0, -1);
+      }
+      displayExpression = displayExpression.slice(0, -1);
+      updateDisplay();
+    }
+
+    function clearAll() {
+      displayExpression = '';
+      evalExpression = '';
+      currentInput = '';
+      lastAction = '';
+      updateDisplay();
+    }
+
+    function toggleMode() {
+      mode = mode === 'DEG' ? 'RAD' : 'DEG';
+      modeIndicator.textContent = mode;
+    }
+
+    function evaluateResult() {
+      if (currentInput) {
+        evalExpression += currentInput;
+        displayExpression += currentInput;
+      }
+
+      if (!evalExpression.trim()) {
+        return;
+      }
+
+      try {
+        const result = safeEvaluate(evalExpression);
+        if (!Number.isFinite(result)) {
+          throw new Error('Math error');
+        }
+        currentInput = formatResult(result);
+        displayExpression = '';
+        evalExpression = '';
+        lastAction = 'result';
+      } catch (error) {
+        currentInput = 'Error';
+        displayExpression = '';
+        evalExpression = '';
+        lastAction = 'error';
+      }
+      updateDisplay();
+    }
+
+    function safeEvaluate(rawExpression) {
+      const cleaned = rawExpression
+        .replace(/π/g, 'PI')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/\^/g, '**')
+        .replace(/\s+/g, '');
+
+      const invalid = /[^0-9+\-*/().,eEPIabcdefghijklmnopqrstuvwxyz*]/i;
+      if (invalid.test(cleaned)) {
+        throw new Error('Invalid expression');
+      }
+
+      const sin = x => {
+        const value = mode === 'DEG' ? Math.sin((x * Math.PI) / 180) : Math.sin(x);
+        return roundTrig(value);
+      };
+      const cos = x => {
+        const value = mode === 'DEG' ? Math.cos((x * Math.PI) / 180) : Math.cos(x);
+        return roundTrig(value);
+      };
+      const tan = x => {
+        const value = mode === 'DEG' ? Math.tan((x * Math.PI) / 180) : Math.tan(x);
+        return roundTrig(value);
+      };
+      const log = x => {
+        if (x <= 0) throw new Error('Math error');
+        return Math.log10(x);
+      };
+      const ln = x => {
+        if (x <= 0) throw new Error('Math error');
+        return Math.log(x);
+      };
+      const sqrt = x => {
+        if (x < 0) throw new Error('Math error');
+        return Math.sqrt(x);
+      };
+      const sqr = x => x * x;
+      const recip = x => {
+        if (x === 0) throw new Error('Math error');
+        return 1 / x;
+      };
+
+      const evaluator = new Function('sin', 'cos', 'tan', 'log', 'ln', 'sqrt', 'sqr', 'recip', 'PI', 'E', `return (${cleaned})`);
+      return evaluator(sin, cos, tan, log, ln, sqrt, sqr, recip, Math.PI, Math.E);
+    }
+
+    function roundTrig(value) {
+      if (!Number.isFinite(value)) return value;
+      return Math.abs(value) < 1e-12 ? 0 : Number(value.toFixed(12));
+    }
+
+    function formatResult(value) {
+      const rounded = Number(value.toPrecision(14));
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/(?:\.\d*?)(0+)$/,'');
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>
